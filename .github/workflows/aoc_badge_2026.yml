@@ -1,0 +1,15 @@
+name: Update AoC Badges 2026
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - src/main/kotlin/aoc2026/*
+
+jobs:
+  update:
+    uses: ./.github/workflows/aoc_badge.yml
+    secrets: inherit
+    with:
+      year: 2026
+      starsRegex: '(?<=\[stars2026\]\(https:\/\/img\.shields\.io\/badge\/stars%20⭐-)[0-9]+(?=-yellow)'
+      daysCompletedRegex: '(?<=\[days2026\]\(https:\/\/img\.shields\.io\/badge\/days%20completed-)[0-9]+(?=-red)'
