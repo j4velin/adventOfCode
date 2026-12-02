@@ -1,6 +1,7 @@
 package aoc2025
 
 import readInput
+import kotlin.math.pow
 
 object Day10 {
 
@@ -52,6 +53,51 @@ object Day10 {
                 }
             }
         }
+
+        private val singleButtonPresses = mutableMapOf<List<Boolean>, List<Int>>()
+        fun pressButtonsForJoltage(): Int {
+
+            for (i in 0..(2.0.pow(buttons.size).toInt())) {
+                val key = buttons.indices.map { btnIndex -> (1 shl btnIndex) and i != 0 }
+                val state = expectedJoltageUsage.map { 0 }.toMutableList()
+                buttons.withIndex().filter { (idx, _) -> key[idx] }.forEach { (_, button) ->
+                    state.withIndex().forEach { (stateIdx, stateBefore) ->
+                        if (stateIdx in button) {
+                            state[stateIdx] = stateBefore + 1
+                        }
+                    }
+                }
+                singleButtonPresses[key] = state
+            }
+
+            return solveJoltage(expectedJoltageUsage) ?: throw IllegalStateException("Did not find button combination")
+        }
+
+        private val joltageCache = mutableMapOf<List<Int>, Int>()
+        private fun solveJoltage(target: List<Int>): Int? {
+            if (target.all { it == 0 }) return 0
+            if (joltageCache.containsKey(target)) return joltageCache[target]
+
+            val validSingleButtonPresses = singleButtonPresses.filterValues { state ->
+                target.withIndex().map { (idx, value) -> value - state[idx] }
+                    .all { it >= 0 && it % 2 == 0 }
+            }
+
+            val minSingleButtonPressesPerState =
+                validSingleButtonPresses.entries.groupBy { it.value }.mapValues { (_, listOfPresses) ->
+                    listOfPresses.minOf { (presses, _) -> presses.count { it } }
+                }
+
+            if (minSingleButtonPressesPerState.isEmpty()) return null
+
+            return minSingleButtonPressesPerState.entries.minOf { (state, buttonPresses) ->
+                val remainingState = target.withIndex().map { (idx, value) -> (value - state[idx]) / 2 }
+                val remainingButtonPresses = solveJoltage(remainingState)
+                if (remainingButtonPresses == null) Int.MAX_VALUE
+                else buttonPresses + 2 * remainingButtonPresses
+            }.let { if (it == Int.MAX_VALUE) null else it }?.also { joltageCache[target] = it }
+        }
+
     }
 
     fun part1(input: List<String>): Int {
@@ -59,7 +105,7 @@ object Day10 {
     }
 
     fun part2(input: List<String>): Int {
-        return 33
+        return input.map { Machine.fromString(it) }.sumOf { it.pressButtonsForJoltage() }
     }
 }
 
