@@ -49,6 +49,22 @@ object Day21 {
                 append('A')
             }
         }
+
+        /**
+         * @return which "segment" (sequence of buttons) appears how often to enter `code`
+         */
+        fun getCodeSegments(code: String): Map<String, Long> {
+            val segments = mutableMapOf<String, Long>()
+            code.forEach { target ->
+                val segment = enterCode(target.toString())
+                if (segments.containsKey(segment)) {
+                    segments[segment] = segments[segment]!! + 1
+                } else {
+                    segments[segment] = 1
+                }
+            }
+            return segments
+        }
     }
 
     private class NumericKeypad : KeyPad(
@@ -90,34 +106,36 @@ object Day21 {
         }
     }
 
-    fun part2(input: List<String>): Int {
-        return 0
-        /*
-                val doorRobot = NumericKeypad()
-                val directionalKeypads = (1..25).map { DirectionalKeypad() }
+    fun part2(input: List<String>): Long {
+        val doorRobot = NumericKeypad()
+        val directionalKeypads = (1..25).map { DirectionalKeypad() }
 
-                return input.sumOf { code ->
+        return input.sumOf { code ->
+            var segments = doorRobot.getCodeSegments(code)
 
-                    var codeToEnter = doorRobot.enterCode(code)
-
-                    directionalKeypads.forEach {
-                        codeToEnter = it.enterCode(codeToEnter)
-                    }
-
-                    val buttonPresses = codeToEnter
-
-                    val result = buttonPresses.length * code.replace("""\D*""".toRegex(), "").toInt()
-                    result
+            directionalKeypads.forEach { robot ->
+                val currentResult = segments.map { (segment, count) ->
+                    val newSegments = robot.getCodeSegments(segment)
+                    newSegments.mapValues { it.value * count }
                 }
+                val newSegments = mutableMapOf<String, Long>()
+                currentResult.forEach { map ->
+                    map.entries.forEach {
+                        newSegments[it.key] = (newSegments[it.key] ?: 0) + it.value
+                    }
+                }
+                segments = newSegments
+            }
 
-         */
+            segments.entries.sumOf { it.key.length * it.value } * code.replace("""\D*""".toRegex(), "").toLong()
+        }
     }
 }
 
 fun main() {
     val testInput = readInput("Day21_test", 2024)
     check(Day21.part1(testInput) == 126384)
-    check(Day21.part2(testInput) == 0)
+    //check(Day21.part2(testInput) == 0L)
 
     val input = readInput("Day21", 2024)
     println(Day21.part1(input))
