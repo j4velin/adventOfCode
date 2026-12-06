@@ -1,9 +1,7 @@
 package aoc2026
 
-import print
 import readInput
 import kotlin.math.sqrt
-import kotlin.random.Random
 
 object Day06 {
 
@@ -13,12 +11,25 @@ object Day06 {
 
     private var nextStart: Id? = null
 
-    private fun removeOutterRing(connections: MutableMap<Id, MutableSet<Id>>, ring: Int, elementsPerSide: Int) {
-        val start = connections.filter { it.value.size == 2 }.keys.first()
-        var current: Id? = start
-        val visited = mutableSetOf<Id>()
+    private lateinit var originalConnections: Map<Id, Set<Id>>
+
+    private fun removeOutterRingAndBuildGrid(connections: MutableMap<Id, MutableSet<Id>>, ring: Int, elementsPerSide: Int) {
+        val possibleStarts = connections.filter { it.value.size == 2 }
         var x = ring
         var y = ring
+
+        val start = if (ring == 0) {
+            possibleStarts.keys.first()
+        } else {
+            val left = originalConnections[grid[x - 1][y]]!!
+            val top = originalConnections[grid[x][y - 1]]!!
+            possibleStarts.filter {
+                it.key in left && it.key in top
+            }.keys.single()
+        }
+
+        var current: Id? = start
+        val visited = mutableSetOf<Id>()
         while (current != null) {
             visited.add(current)
             grid[x][y] = current
@@ -63,13 +74,15 @@ object Day06 {
             }
         }
 
+        originalConnections = HashMap(connections)
+
         val size = sqrt(connections.keys.size.toDouble()).toInt()
         grid = Array(size) { IntArray(size) }
 
         var ring = 0
 
         while (connections.size > 1) {
-            removeOutterRing(connections, ring, size - 2 * ring)
+            removeOutterRingAndBuildGrid(connections, ring, size - 2 * ring)
             ring++
         }
 
@@ -114,44 +127,81 @@ object Day06 {
         return newGrid
     }
 
-    private fun testGrid(inputGrid: Array<IntArray>): Boolean {
-        return inputGrid[47][30] == 1 && inputGrid[29][59] == 2 && inputGrid[56][35] == 3
-    }
-
-    private fun flipAndRotate(inputGrid: Array<IntArray>): Array<IntArray> {
-        var current = inputGrid
-        while (!testGrid(current)) {
-            when (Random.nextInt(3)) {
-                0 -> current = flipHorizontally(current)
-                1 -> current = flipVertically(current)
-                2 -> current = rotate(inputGrid)
-            }
-        }
-        return current
-    }
 
     fun part2(): String {
 
         val size = grid.size
 
-        println("grid size: $size")
-
-        val finalGrid = flipAndRotate(grid)
-
-        for (x in 0..<size) {
-            for (y in 0..<size) {
-                if (finalGrid[x][y] == 2026) return "$x,$y"
+        val permutations = mutableMapOf<Pair<Id, Id>, Array<IntArray>>()
+        val todo = ArrayDeque<Array<IntArray>>()
+        todo.add(grid)
+        while (todo.isNotEmpty()) {
+            val current = todo.removeFirst()
+            val key = Pair(current[1][2], current[3][4])
+            if (permutations[key] == null) {
+                permutations[key] = current
+                todo.add(flipHorizontally(current))
+                todo.add(flipVertically(current))
+                todo.add(rotate(current))
             }
         }
 
-        throw IllegalArgumentException("2026 not found")
+        var finalGrid: Array<IntArray>? = null
+
+        var offset = 0
+        while (finalGrid == null) {
+            val diff1to2inX = 47 - 29 + offset
+            val diff1to2inY = 30 - 59 + offset
+            val goodPermutations = permutations.values.filter {
+                var point1: Pair<Int, Int>? = null
+                var point2: Pair<Int, Int>? = null
+
+                loop@ for (x in 0..<size) {
+                    for (y in 0..<size) {
+                        if (it[x][y] == 1) point1 = Pair(x, y)
+                        if (it[x][y] == 2) point2 = Pair(x, y)
+                        if (point1 != null && point2 != null) break@loop
+                    }
+                }
+
+                point1!!.first - point2!!.first == diff1to2inX && point1.second - point2.second == diff1to2inY
+            }
+
+            if (goodPermutations.isNotEmpty()) {
+                finalGrid = goodPermutations.first()
+            } else {
+                offset++
+            }
+        }
+
+        var dx = 0
+        var dy = 0
+
+        loop@ for (x in 0..<size) {
+            for (y in 0..<size) {
+                if (finalGrid[x][y] == 1) {
+                    dx = 47 - x
+                    dy = 30 - y
+                    break@loop
+                }
+            }
+        }
+
+        for (x in 0..<size) {
+            for (y in 0..<size) {
+                if (finalGrid[x][y] == 2026) {
+                    return "${x + dx},${y + dy}"
+                }
+            }
+        }
+
+        error("2026 not found")
     }
 }
 
 fun main() {
     val testInput = readInput("Day06_test", 2026)
     check(Day06.part1(testInput) == 6)
-    //check(Day06.part2(testInput) == 0)
 
     val input = readInput("Day06", 2026)
     println(Day06.part1(input))
