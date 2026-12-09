@@ -30,8 +30,39 @@ object Day08 {
         return getPassword(input)
     }
 
+    private fun part2Rec(indexToSearch: Long, seed: String): Char {
+        if (indexToSearch < seed.length) {
+            return seed[indexToSearch.toInt()]
+        }
+        var stringLength = seed.length.toLong()
+        var steps = 0L
+        while (stringLength <= indexToSearch) {
+            steps++
+            stringLength += steps
+        }
+
+        // in step n, we added n characters
+        val sizeWithoutLastStep = stringLength - steps
+        val indexWithinLastStep = indexToSearch - sizeWithoutLastStep
+
+        // within those n-1 characters, we need the once as index 'size (=n-1) - indexWithinLastStep'
+        val indexWithinTheCopyOfThePreviousStep = (steps - 1) - indexWithinLastStep
+        val absolutePreviousIndex = indexWithinTheCopyOfThePreviousStep + (steps - 1)
+
+        return part2Rec(absolutePreviousIndex, seed)
+    }
+
     fun part2(input: List<String>): String {
-        return ""
+        val seed = input.first().substringAfter(" ")
+        val start = input[1].substringAfter(": ").toLong() + 100000000000000L
+        val length = input.last().substringAfter(": ").toInt()
+
+        var password = ""
+        repeat(length) { i ->
+            password += part2Rec(start + i - 1, seed)
+        }
+
+        return password
     }
 }
 
