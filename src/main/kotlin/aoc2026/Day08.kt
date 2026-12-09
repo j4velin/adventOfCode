@@ -45,7 +45,7 @@ object Day08 {
         val sizeWithoutLastStep = stringLength - steps
         val indexWithinLastStep = indexToSearch - sizeWithoutLastStep
 
-        // within those n-1 characters, we need the once as index 'size (=n-1) - indexWithinLastStep'
+        // within those n-1 characters, we need the one at index 'size (=n-1) - indexWithinLastStep'
         val indexWithinTheCopyOfThePreviousStep = (steps - 1) - indexWithinLastStep
         val absolutePreviousIndex = indexWithinTheCopyOfThePreviousStep + (steps - 1)
 
