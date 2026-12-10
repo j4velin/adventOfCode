@@ -346,7 +346,7 @@ fun bfs(
 fun dijkstra(
     start: PointL,
     withDiagonal: Boolean = false,
-    validGrid: Pair<PointL, PointL>,
+    validGrid: Pair<PointL, PointL>? = null,
     neighbourCondition: (PointL, PointL) -> Boolean = { _, _ -> true },
     targetCondition: (PointL) -> Boolean,
     costFunction: (List<PointL>, Long, PointL) -> Long = { _, currentCost, _ -> currentCost + 1L },
