@@ -6,6 +6,8 @@ import multiplyOfLong
 import readInput
 import separateBy
 import to2dCharArray
+import java.util.PriorityQueue
+import kotlin.math.min
 
 object Day10 {
 
@@ -25,69 +27,69 @@ object Day10 {
             }
         }
 
-        private fun calculateMinPathLengthToAllShelters(robot: PointL): Map<PointL, Int> {
-            val result = mutableMapOf<PointL, Int>()
-            dijkstra(
-                start = robot,
+        private fun calculateMinPathLengthToShelters(start: PointL): Long {
+            return dijkstra(
+                start = start,
                 neighbourCondition = { _, next -> grid[next.x.toInt()][next.y.toInt()] != '#' },
-                targetCondition = { false },
-                costFunction = { _, currentCost, next ->
-                    if (next in shelters) {
-                        result[next] = minOf(currentCost.toInt() + 1, result.getOrDefault(next, Int.MAX_VALUE))
-                    }
-                    currentCost + 1L
-                }
-            )
-            return result
+
+                // there is only one shelter in each "section" of a "region" (1 robot -> 1 shelter reachable)
+                targetCondition = { it in shelters },
+            ).first
         }
 
         fun minimumInstructionsForAllRobots(): Long {
-            val remainingShelters = shelters.toMutableSet()
-            val robotsToShelter = mutableMapOf<PointL, Pair<PointL, Int>>()
+            val robotsToShelter = mutableMapOf<PointL, Long>()
             robots.forEach { robot ->
-                val shelters = calculateMinPathLengthToAllShelters(robot)
-                if (shelters.size == 1) {
-                    remainingShelters.remove(shelters.keys.first())
-                    robotsToShelter[robot] = Pair(shelters.keys.first(), shelters.values.first())
-                } else if (shelters.size > 1) {
-                    // would make it harder but seems to not be the case in the input
-                    error("Multiple shelters reachable for $robot: ${shelters.entries}")
-                } else {
-                    error("No shelters reachable for $robot")
-                }
+                val distance = calculateMinPathLengthToShelters(robot)
+                robotsToShelter[robot] = distance
             }
-            return robotsToShelter.values.sumOf { it.second }.toLong()
+            return robotsToShelter.values.sum()
         }
 
         private val directions = setOf(PointL(1, 0), PointL(-1, 0), PointL(0, 1), PointL(0, -1))
         fun broadcast(): Long {
 
-            var instructionCount = 0L
-            var todo = mutableSetOf(robots.toList())
-            val visited = mutableSetOf(robots.toList())
+            val minDistanceToShelter = mutableMapOf<PointL, Long>()
+            shelters.forEach { shelter ->
+                minDistanceToShelter[shelter] = 0L
+                dijkstra(
+                    start = shelter,
+                    neighbourCondition = { _, next -> grid[next.x.toInt()][next.y.toInt()] != '#' },
+                    targetCondition = { false },
+                    costFunction = { _, current, next ->
+                        minDistanceToShelter[next] =
+                            min(minDistanceToShelter.getOrDefault(next, Long.MAX_VALUE), current + 1)
+                        current + 1
+                    },
+                )
+            }
 
+            val todo = PriorityQueue<Pair<Long, List<PointL>>>(compareBy { pair ->
+                // lower bound: if there is a robot n steps away from shelter, we need at least n additional broadcasts
+                pair.first + pair.second.maxOf { minDistanceToShelter[it]!! }
+            })
+            todo.add(0L to robots)
+
+            val visited = mutableSetOf<List<PointL>>()
             while (todo.isNotEmpty()) {
-                instructionCount++
-                val nextTodo = mutableSetOf<List<PointL>>()
+                val current = todo.poll()
+                if (!visited.add(current.second)) continue
+                if (current.second.all { it in shelters }) return current.first
+
                 directions.forEach { direction ->
-                    val nextPositions = todo.map { positions ->
-                        positions.map {
-                            val newPosition = it + direction
-                            if (grid[newPosition.x.toInt()][newPosition.y.toInt()] != '#') {
-                                newPosition
-                            } else {
-                                it
-                            }
+                    val nextPositions = current.second.map { position ->
+                        val newPosition = position + direction
+                        if (grid[newPosition.x.toInt()][newPosition.y.toInt()] != '#') {
+                            newPosition
+                        } else {
+                            position
                         }
                     }
-                    nextPositions.forEach { nextPosition ->
-                        if (visited.add(nextPosition)) {
-                            if (nextPosition.all { it in shelters }) return instructionCount
-                            nextTodo.add(nextPosition)
-                        }
+
+                    if (nextPositions !in visited) {
+                        todo.add(current.first + 1 to nextPositions)
                     }
                 }
-                todo = nextTodo
             }
             error("no solution found")
         }
