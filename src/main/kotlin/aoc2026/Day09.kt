@@ -165,51 +165,44 @@ object Day09 {
     }
 
     private fun part2Rec(grid: Array<CharArray>, maxLoopSize: Int): Array<CharArray>? {
+        var remaining = 0
         val nextCells = mutableMapOf<Int, Set<PointL>>()
         for (x in grid.indices) {
             for (y in grid.first().indices) {
                 if (grid[x][y] == '.') {
+                    remaining++
                     val possibleCharacters = getPossibleCharacters(grid, x, y)
                     nextCells[possibleCharacters.size] =
                         nextCells.getOrDefault(possibleCharacters.size, emptySet()) + PointL(x, y)
                 }
             }
         }
+        if (remaining % 100 == 0) println("remaining: $remaining")
 
-        val next = nextCells.entries.sortedBy { it.key }.flatMap { it.value }
-        for (p in next) {
-            val x = p.x.toInt()
-            val y = p.y.toInt()
-            val singleCharacter = getPossibleCharacter(grid, x, y)
-            if (singleCharacter != null) {
-                val newGrid = Array(grid.size) { grid[it].copyOf() }
-                newGrid[x][y] = singleCharacter
-                val loop = checkForLoop(newGrid, p)
-                if (loop != null && loop < maxLoopSize) {
-                    return null
-                } else {
-                    grid[x][y] = singleCharacter
-                }
+        if (nextCells.isEmpty()) {
+            // 0,0 is not a # in my input
+            val loop = checkForLoop(grid, PointL(0, 0))
+            return if (loop == null || loop < maxLoopSize) {
+                null
             } else {
-                val possibleCharacters = getPossibleCharacters(grid, x, y)
-                if (possibleCharacters.isEmpty()) return null
-                val possibleSolution = possibleCharacters.firstNotNullOfOrNull { char ->
-                    val newGrid = Array(grid.size) { grid[it].copyOf() }
-                    newGrid[x][y] = char
-                    val loop = checkForLoop(newGrid, p)
-                    if (loop != null && loop < maxLoopSize) {
-                        null
-                    } else {
-                        part2Rec(newGrid, maxLoopSize)
-                    }
-                }
-                if (possibleSolution != null) {
-                    grid[x][y] = possibleSolution[x][y]
-                }
+                grid
             }
         }
 
-        return grid
+        val p = nextCells.entries.minByOrNull { it.key }?.value!!.first()
+        val x = p.x.toInt()
+        val y = p.y.toInt()
+        val possibleCharacters = getPossibleCharacters(grid, x, y)
+        return possibleCharacters.firstNotNullOfOrNull { char ->
+            val newGrid = Array(grid.size) { grid[it].copyOf() }
+            newGrid[x][y] = char
+            val loop = checkForLoop(newGrid, p)
+            if (loop != null && loop < maxLoopSize) {
+                null
+            } else {
+                part2Rec(newGrid, maxLoopSize)
+            }
+        }
     }
 
     fun part2(grid: Array<CharArray>): Array<CharArray> {
@@ -230,10 +223,10 @@ fun main() {
     val testInput = readInput("Day09_test", 2026)
     val example = Day09.part1(testInput)
     check(example.printTime() == 290521L)
-    //check(Day09.part2(example).printTime() == 662985L)
+    check(Day09.part2(example).printTime() == 662985L)
 
     val input = readInput("Day09", 2026)
     val actual = Day09.part1(input)
     println(actual.printTime())
-    //println(Day09.part2(actual).printTime())
+    println(Day09.part2(actual).printTime())
 }
